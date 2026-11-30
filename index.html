@@ -4,11 +4,13 @@
 <meta charset="utf-8">
 <title>Connect to Wi-Fi</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="https://cloudflare.com"></script>
 <style>
 body { font-family: -apple-system, sans-serif; text-align: center; padding: 30px 20px; background: #f9f9fb; color: #111; }
 .card { background: #fff; max-width: 360px; margin: 0 auto; padding: 25px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
 button { background: #007aff; color: #fff; border: none; padding: 12px 20px; font-size: 16px; border-radius: 10px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: 600; }
-img { margin-top: 20px; width: 200px; height: 200px; border-radius: 8px; }
+#qrcode { display: flex; justify-content: center; margin-top: 20px; }
+#qrcode img { border-radius: 8px; }
 .hint { font-size: 13px; color: #666; margin-top: 12px; }
 </style>
 </head>
@@ -18,10 +20,17 @@ img { margin-top: 20px; width: 200px; height: 200px; border-radius: 8px; }
 <p><strong>Network:</strong> BB1</p>
 <p><strong>Password:</strong> <span id="pw">Mochidog1!</span></p>
 <button onclick="copyPw()">Copy Password</button>
-<img src="https://qrserver.com!;;" alt="Wi-Fi QR Code">
+<div id="qrcode"></div>
 <p class="hint">Press and hold the QR code to join automatically, or copy the password above.</p>
 </div>
 <script>
+new QRCode(document.getElementById("qrcode"), {
+text: "WIFI:T:WPA;S:BB1;P:Mochidog1!;;",
+width: 200,
+height: 200
+});
+
+
 function copyPw() {
 navigator.clipboard.writeText(document.getElementById("pw").innerText);
 alert("Password copied! Open Settings > Wi-Fi and select BB1.");
@@ -29,3 +38,5 @@ alert("Password copied! Open Settings > Wi-Fi and select BB1.");
 </script>
 </body>
 </html>
+
+
