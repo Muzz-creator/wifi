@@ -4,16 +4,28 @@
 <meta charset="utf-8">
 <title>Connect to Wi-Fi</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script>
-window.onload = function() {
-window.location.href = "App-Prefs:root=WIFI";
-};
-</script>
+<style>
+body { font-family: -apple-system, sans-serif; text-align: center; padding: 30px 20px; background: #f9f9fb; color: #111; }
+.card { background: #fff; max-width: 360px; margin: 0 auto; padding: 25px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+button { background: #007aff; color: #fff; border: none; padding: 12px 20px; font-size: 16px; border-radius: 10px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: 600; }
+img { margin-top: 20px; width: 200px; height: 200px; border-radius: 8px; }
+.hint { font-size: 13px; color: #666; margin-top: 12px; }
+</style>
 </head>
-<body style="font-family: -apple-system, sans-serif; text-align: center; padding: 40px;">
+<body>
+<div class="card">
 <h2>Guest Wi-Fi</h2>
 <p><strong>Network:</strong> BB1</p>
-<p><strong>Password:</strong> Mochidog1!</p>
-<p><a href="App-Prefs:root=WIFI">Tap here to open Wi-Fi Settings</a></p>
+<p><strong>Password:</strong> <span id="pw">Mochidog1!</span></p>
+<button onclick="copyPw()">Copy Password</button>
+<img src="https://qrserver.com!;;" alt="Wi-Fi QR Code">
+<p class="hint">Press and hold the QR code to join automatically, or copy the password above.</p>
+</div>
+<script>
+function copyPw() {
+navigator.clipboard.writeText(document.getElementById("pw").innerText);
+alert("Password copied! Open Settings > Wi-Fi and select BB1.");
+}
+</script>
 </body>
 </html>
