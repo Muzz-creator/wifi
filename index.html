@@ -8,8 +8,9 @@
 body { font-family: -apple-system, sans-serif; text-align: center; padding: 30px 20px; background: #f9f9fb; color: #111; }
 .card { background: #fff; max-width: 360px; margin: 0 auto; padding: 25px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
 button { background: #007aff; color: #fff; border: none; padding: 12px 20px; font-size: 16px; border-radius: 10px; cursor: pointer; margin-top: 10px; width: 100%; font-weight: 600; }
-.qr-box { margin: 20px auto 0; width: 200px; height: 200px; }
-.hint { font-size: 13px; color: #666; margin-top: 12px; }
+button:active { background: #005bb5; }
+.qr-wrap { margin: 22px auto 0; width: 200px; height: 200px; display: flex; align-items: center; justify-content: center; }
+.hint { font-size: 13px; color: #666; margin-top: 12px; line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -18,12 +19,152 @@ button { background: #007aff; color: #fff; border: none; padding: 12px 20px; fon
 <p><strong>Network:</strong> BB1</p>
 <p><strong>Password:</strong> <span id="pw">Mochidog1!</span></p>
 <button onclick="copyPw()">Copy Password</button>
-<div class="qr-box">
-<img src="https://quickchart.io" width="200" height="200" alt="Wi-Fi QR Code">
+<div class="qr-wrap">
+<img id="qrImg" width="200" height="200" alt="Wi-Fi QR Code">
 </div>
-<p class="hint">Press and hold the QR code to join automatically, or copy the password above.</p>
+<p class="hint">Press and hold the QR code to join automatically, or tap Copy Password above.</p>
 </div>
+
 <script>
+// Self-contained QR generator for WIFI:T:WPA;S:BB1;P:Mochidog1!;;
+(function() {
+var data = "WIFI:T:WPA;S:BB1;P:Mochidog1!;;";
+var canvas = document.createElement("canvas");
+var size = 200;
+canvas.width = size;
+canvas.height = size;
+var ctx = canvas.getContext("2d");
+
+// Minimal QR matrix generator (Version 3-L, 29x29)
+function makeQR(text) {
+var bytes = [];
+for (var i = 0; i < text.length; i++) bytes.push(text.charCodeAt(i));
+var bits =;
+for (var i = 7; i >= 0; i--) bits.push((bytes.length >> i) & 1);
+for (var b = 0; b < bytes.length; b++)
+for (var i = 7; i >= 0; i--) bits.push((bytes[b] >> i) & 1);
+for (var i = 0; i < 4 && bits.length < 440; i++) bits.push(0);
+while (bits.length % 8 !== 0) bits.push(0);
+var pads = [0xEC, 0x11], pi = 0;
+while (bits.length < 440) {
+for (var i = 7; i >= 0; i--) bits.push((pads[pi % 2] >> i) & 1);
+pi++;
+}
+var cw = [];
+for (var i = 0; i < bits.length; i += 8) {
+var v = 0;
+for (var j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+cw.push(v);
+}
+var exp = new Array(256), log = new Array(256), x = 1;
+for (var i = 0; i < 255; i++) {
+exp[i] = x; log[x] = i;
+x <<= 1; if (x & 0x100) x ^= 0x11D;
+}
+function mul(a, b) { return (a === 0 || b === 0) ? 0 : exp[(log[a] + log[b]) % 255]; }
+var gen =;
+for (var i = 0; i < 15; i++) {
+var ng = new Array(gen.length + 1).fill(0);
+for (var j = 0; j < gen.length; j++) {
+ng[j] ^= gen[j];
+ng[j + 1] ^= mul(gen[j], exp[i]);
+}
+gen = ng;
+}
+var rem = new Array(15).fill(0);
+for (var i = 0; i < cw.length; i++) {
+var f = cw[i] ^ rem[0];
+rem.shift(); rem.push(0);
+for (var j = 0; j < 15; j++) rem[j] ^= mul(gen[j + 1], f);
+}
+var all = cw.concat(rem);
+var allBits = [];
+for (var i = 0; i < all.length; i++)
+for (var j = 7; j >= 0; j--) allBits.push((all[i] >> j) & 1);
+for (var i = 0; i < 7; i++) allBits.push(0);
+
+var N = 29;
+var m = Array.from({length: N}, () => new Array(N).fill(null));
+var res = Array.from({length: N}, () => new Array(N).fill(false));
+
+function finder(r, c) {
+for (var dr = -1; dr <= 7; dr++) {
+for (var dc = -1; dc <= 7; dc++) {
+var rr = r + dr, cc = c + dc;
+if (rr < 0 || rr >= N || cc < 0 || cc >= N) continue;
+res[rr][cc] = true;
+var on = (dr >= 0 && dr <= 6 && (dc === 0 || dc === 6)) ||
+(dc >= 0 && dc <= 6 && (dr === 0 || dr === 6)) ||
+(dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4);
+m[rr][cc] = on ? 1 : 0;
+}
+}
+}
+finder(0, 0); finder(0, N - 7); finder(N - 7, 0);
+for (var dr = -2; dr <= 2; dr++) {
+for (var dc = -2; dc <= 2; dc++) {
+var rr = 22 + dr, cc = 22 + dc;
+res[rr][cc] = true;
+m[rr][cc] = (Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0)) ? 1 : 0;
+}
+}
+for (var i = 8; i < N - 8; i++) {
+res[6][i] = res[i][6] = true;
+m[6][i] = m[i][6] = (i % 2 === 0) ? 1 : 0;
+}
+for (var i = 0; i <= 8; i++) {
+if (i !== 6) { res[8][i] = res[i][8] = true; m[8][i] = m[i][8] = 0; }
+}
+for (var i = 0; i < 8; i++) { res[8][N - 1 - i] = true; m[8][N - 1 - i] = 0; }
+for (var i = 0; i < 7; i++) { res[N - 1 - i][8] = true; m[N - 1 - i][8] = 0; }
+res[N - 8][8] = true; m[N - 8][8] = 1;
+
+var bi = 0, dir = -1, col = N - 1;
+while (col > 0) {
+if (col === 6) col--;
+for (var step = 0; step < N; step++) {
+var row = (dir === -1) ? (N - 1 - step) : step;
+for (var c = 0; c < 2; c++) {
+var cc = col - c;
+if (!res[row][cc]) {
+var bit = (bi < allBits.length) ? allBits[bi++] : 0;
+if ((row + cc) % 2 === 0) bit ^= 1;
+m[row][cc] = bit;
+}
+}
+}
+dir = -dir;
+col -= 2;
+}
+var fmt =;
+var f1 = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+var f2 = [[N-1,8],[N-2,8],[N-3,8],[N-4,8],[N-5,8],[N-6,8],[N-7,8],[8,N-8],[8,N-7],[8,N-6],[8,N-5],[8,N-4],[8,N-3],[8,N-2],[8,N-1]];
+for (var i = 0; i < 15; i++) {
+m[f1[i][0]][f1[i][1]] = fmt[i];
+m[f2[i][0]][f2[i][1]] = fmt[i];
+}
+return m;
+}
+
+var matrix = makeQR(data);
+var count = matrix.length;
+var quiet = 2;
+var scale = Math.floor(size / (count + quiet * 2));
+var offset = Math.floor((size - count * scale) / 2);
+
+ctx.fillStyle = "#ffffff";
+ctx.fillRect(0, 0, size, size);
+ctx.fillStyle = "#000000";
+for (var r = 0; r < count; r++) {
+for (var c = 0; c < count; c++) {
+if (matrix[r][c]) {
+ctx.fillRect(offset + c * scale, offset + r * scale, scale, scale);
+}
+}
+}
+document.getElementById("qrImg").src = canvas.toDataURL("image/png");
+})();
+
 function copyPw() {
 navigator.clipboard.writeText(document.getElementById("pw").innerText);
 alert("Password copied! Open Settings > Wi-Fi and select BB1.");
